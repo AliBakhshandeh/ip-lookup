@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="ip-lookup">
+  <rect width="256" height="256" rx="56" fill="#0f3d3e"/>
+  <path d="M164 164l44 44" stroke="#ffb454" stroke-width="24" stroke-linecap="round"/>
+  <circle cx="112" cy="112" r="68" fill="#f4f1e8" stroke="#ffb454" stroke-width="16"/>
+  <path fill="#0f3d3e" fill-rule="evenodd" d="M112 158c-6-10-32-34-32-60a32 32 0 0 1 64 0c0 26-26 50-32 60zm0-46a14 14 0 1 0 0-28 14 14 0 0 0 0 28z"/>
+</svg>

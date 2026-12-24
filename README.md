@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/icon.svg" alt="" width="128" height="128">
+</p>
+
 # ip-lookup
 
 A self-hosted IP lookup service in the style of [ipwho.is](https://ipwho.is). It returns the location and network
