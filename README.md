@@ -3,12 +3,12 @@
 A self-hosted IP lookup service in the style of [ipwho.is](https://ipwho.is). It returns the location and network
 of an IP, and tells whether it is a known VPN, a Tor exit, a datacenter or a crawler.
 
-It runs on Node.js with one dependency (`maxmind`). All data is kept in memory, so no database server is needed
+It is written in TypeScript and runs on Node.js with one dependency (`maxmind`). All data is kept in memory, so no database server is needed
 and no visitor IP is sent to a third party.
 
 ## Run
 
-Needs Node.js 22 or later.
+Needs Node.js 22.18 or later, which runs the TypeScript files directly. There is no build step.
 
 ```bash
 npm install
@@ -102,7 +102,7 @@ downloads everything into `data/`:
 | `vpn-ipv4.txt`, `vpn-ipv6.txt` | `security.vpn` | [X4BNet/lists_vpn](https://github.com/X4BNet/lists_vpn) | often |
 | `datacenter-ipv4.txt`, `datacenter-ipv6.txt` | `security.datacenter` | [X4BNet/lists_vpn](https://github.com/X4BNet/lists_vpn) | often |
 | `tor-ipv4.txt` | `security.tor` | [X4BNet/lists_torexit](https://github.com/X4BNet/lists_torexit) | often |
-| `crawlers.json` | `crawler` | Lists published by Google, Bing, DuckDuckGo, Apple, OpenAI, Anthropic, Perplexity, Mistral and Ahrefs. The URLs are in [`scripts/update-data.js`](scripts/update-data.js). | often |
+| `crawlers.json` | `crawler` | Lists published by Google, Bing, DuckDuckGo, Apple, OpenAI, Anthropic, Perplexity, Mistral and Ahrefs. The URLs are in [`scripts/update-data.ts`](scripts/update-data.ts). | often |
 
 Run the update daily, then restart the service. Every file is checked before any is replaced, so a failed download
 keeps the old data. A crawler list that fails keeps only its own previous ranges.
@@ -116,5 +116,6 @@ link. The other sources have their own terms; check them before you redistribute
 ## Test
 
 ```bash
+npm run typecheck
 npm test
 ```

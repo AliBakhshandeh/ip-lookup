@@ -1,28 +1,30 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { createApp } from "../src/app.js";
-import { toCrawlers } from "../src/lookup.js";
-import { getClientIp, toBlockList } from "../src/ip.js";
+import type { AddressInfo } from "node:net";
+import type { AsnResponse, CityResponse } from "maxmind";
+import { createApp } from "../src/app.ts";
+import { toCrawlers, type Data } from "../src/lookup.ts";
+import { getClientIp, toBlockList } from "../src/ip.ts";
 
 const geo = {
   continent: { code: "EU", names: { en: "Europe" } },
   country: { iso_code: "DE", is_in_european_union: true, names: { en: "Germany" } },
   city: { names: { en: "Berlin" } },
 };
-const data = {
-  city: { get: (ip) => (ip === "5.5.5.5" ? geo : null) },
-  asn: { get: () => ({ autonomous_system_number: 64500, autonomous_system_organization: "Test Net" }) },
+const data: Data = {
+  city: { get: (ip) => (ip === "5.5.5.5" ? (geo as CityResponse) : null) },
+  asn: { get: () => ({ autonomous_system_number: 64500, autonomous_system_organization: "Test Net" }) as AsnResponse },
   vpn: toBlockList(["5.5.5.0/24", "2a00::/32"]),
   datacenter: toBlockList(["8.8.8.0/24"]),
   tor: toBlockList(["9.9.9.9/32"]),
   crawlers: toCrawlers({ Googlebot: ["66.249.64.0/27"], Bingbot: ["157.55.39.0/24"] }),
 };
 const server = createApp(data);
-const get = async (path, options) => {
-  const res = await fetch(`http://127.0.0.1:${server.address().port}${path}`, options);
-  return { status: res.status, body: await res.json() };
+const get = async (path: string, options?: RequestInit) => {
+  const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}${path}`, options);
+  return { status: res.status, body: (await res.json()) as any };
 };
-before(() => new Promise((resolve) => server.listen(0, "127.0.0.1", resolve)));
+before(() => new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve)));
 after(() => server.close());
 
 test("describes a requested IP", async () => {
@@ -50,14 +52,14 @@ test("verifies crawlers by IP and reports a User-Agent claim as unverified", asy
   assert.deepEqual((await get("/66.249.64.1")).body.crawler, { detected: true, name: "Googlebot", verified: true });
   assert.deepEqual((await get("/157.55.39.1")).body.crawler, { detected: true, name: "Bingbot", verified: true });
 
-  const claim = async (userAgent) =>
+  const claim = async (userAgent: string) =>
     (await get("/", { headers: { "x-forwarded-for": "5.5.5.5", "user-agent": userAgent } })).body.crawler;
   const none = { detected: false, name: null, verified: false };
   for (const [userAgent, name] of [
     ["Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", "Googlebot"],
     ["Mozilla/5.0 (compatible; YandexBot/3.0; +http://yandex.com/bots)", "YandexBot"],
     ["facebookexternalhit/1.1", "facebookexternalhit"],
-  ]) assert.deepEqual(await claim(userAgent), { detected: true, name, verified: false });
+  ] as const) assert.deepEqual(await claim(userAgent), { detected: true, name, verified: false });
   assert.deepEqual(await claim("Mozilla/5.0 (Linux; Android 13; CUBOT P80) Chrome/120.0 Mobile Safari/537.36"), none);
 
   // A looked-up IP must not inherit the User-Agent of whoever asks.

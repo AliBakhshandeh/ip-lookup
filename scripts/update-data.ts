@@ -2,7 +2,7 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import { Reader } from "maxmind";
-import { download } from "./download.js";
+import { download } from "./download.ts";
 
 const DATA = new URL("../data/", import.meta.url);
 const LISTS = "https://raw.githubusercontent.com/X4BNet";
@@ -25,9 +25,9 @@ const CRAWLERS = {
 };
 
 /** DB-IP publishes monthly; early in a month only the previous file exists. */
-async function database(name) {
+async function database(name: string) {
   const now = new Date();
-  const url = (monthsAgo) => {
+  const url = (monthsAgo: number) => {
     const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - monthsAgo)).toISOString().slice(0, 7);
     return `https://download.db-ip.com/free/dbip-${name}-lite-${month}.mmdb.gz`;
   };
@@ -36,7 +36,7 @@ async function database(name) {
   return file;
 }
 
-async function list(path, minLines) {
+async function list(path: string, minLines: number) {
   const file = await download(`${LISTS}/${path}`);
   const lines = file.toString().split("\n").filter((line) => /^[\da-f.:]+\/\d+$/i.test(line.trim())).length;
   if (lines < minLines) throw new Error(`${path} has only ${lines} ranges; data not updated`);
@@ -45,16 +45,18 @@ async function list(path, minLines) {
 
 /** Official ranges of every crawler. A list that fails keeps its previous ranges. */
 async function crawlers() {
-  const previous = await readFile(new URL("crawlers.json", DATA), "utf8").then(JSON.parse, () => ({}));
+  const previous: Record<string, string[]> = await readFile(new URL("crawlers.json", DATA), "utf8").then(JSON.parse, () => ({}));
   const entries = await Promise.all(
     Object.entries(CRAWLERS).map(async ([name, url]) => {
       try {
-        const { prefixes } = JSON.parse(await download(url));
-        const ranges = prefixes.map((prefix) => prefix.ipv4Prefix ?? prefix.ipv6Prefix).filter(Boolean);
+        const { prefixes } = JSON.parse((await download(url)).toString()) as {
+          prefixes: { ipv4Prefix?: string; ipv6Prefix?: string }[];
+        };
+        const ranges = prefixes.map((prefix) => prefix.ipv4Prefix ?? prefix.ipv6Prefix).filter((range) => range !== undefined);
         if (!ranges.length) throw new Error(`${url} is empty`);
         return [name, ranges];
       } catch (error) {
-        console.warn(`${name}: ${error.message}; ${previous[name] ? "kept the previous ranges" : "no ranges"}`);
+        console.warn(`${name}: ${(error as Error).message}; ${previous[name] ? "kept the previous ranges" : "no ranges"}`);
         return [name, previous[name] ?? []];
       }
     }),
@@ -73,7 +75,7 @@ const files = await Promise.all(
     "datacenter-ipv6.txt": list("lists_vpn/main/output/datacenter/ipv6.txt", 1000),
     "tor-ipv4.txt": list("lists_torexit/main/ipv4.txt", 100),
     "crawlers.json": crawlers(),
-  }).map(async ([name, file]) => [name, await file]),
+  }).map(async ([name, file]) => [name, await file] as const),
 );
 
 await mkdir(DATA, { recursive: true });

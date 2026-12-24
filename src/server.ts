@@ -1,5 +1,5 @@
-import { createApp } from "./app.js";
-import { loadData } from "./lookup.js";
+import { createApp } from "./app.ts";
+import { loadData } from "./lookup.ts";
 
 const port = Number(process.env.PORT ?? 4000);
 const server = createApp(await loadData());

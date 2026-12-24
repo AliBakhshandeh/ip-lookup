@@ -16,4 +16,4 @@ COPY src ./src
 USER node
 EXPOSE 4000
 ENTRYPOINT ["node"]
-CMD ["src/server.js"]
+CMD ["src/server.ts"]

@@ -1,4 +1,4 @@
-export async function download(url, retries = 3) {
+export async function download(url: string, retries = 3): Promise<Buffer> {
   let response;
   try {
     response = await fetch(url, { signal: AbortSignal.timeout(900_000) });
