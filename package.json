@@ -1,0 +1,17 @@
+{
+  "name": "ip-lookup",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test",
+    "update:data": "node scripts/update-data.js"
+  },
+  "dependencies": {
+    "maxmind": "^5.1.1"
+  }
+}
