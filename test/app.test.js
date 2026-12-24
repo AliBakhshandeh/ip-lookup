@@ -2,7 +2,7 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { createApp } from "../src/app.js";
 import { toCrawlers } from "../src/lookup.js";
-import { getClientIp, toBlockList, toIranCheck } from "../src/ip.js";
+import { getClientIp, toBlockList } from "../src/ip.js";
 
 const geo = {
   continent: { code: "EU", names: { en: "Europe" } },
@@ -15,7 +15,6 @@ const data = {
   vpn: toBlockList(["5.5.5.0/24", "2a00::/32"]),
   datacenter: toBlockList(["8.8.8.0/24"]),
   tor: toBlockList(["9.9.9.9/32"]),
-  iran: toIranCheck({ ipv4: [["2.144.0.0", "2.147.255.255"]], ipv6: ["2a01:5ec0::/32"], ipv6Foreign: ["2a01:5ec0:9::/48"] }),
   crawlers: toCrawlers({ Googlebot: ["66.249.64.0/27"], Bingbot: ["157.55.39.0/24"] }),
 };
 const server = createApp(data);
@@ -63,15 +62,6 @@ test("verifies crawlers by IP and reports a User-Agent claim as unverified", asy
 
   // A looked-up IP must not inherit the User-Agent of whoever asks.
   assert.deepEqual((await get("/5.5.5.5", { headers: { "user-agent": "Googlebot/2.1" } })).body.crawler, none);
-});
-
-test("is_iran covers the first and last address of a range, and nothing after it", async () => {
-  for (const ip of ["2.144.0.0", "2.147.255.255", "::ffff:2.144.0.1", "2a01:5ec0::1"]) {
-    assert.equal((await get(`/${ip}`)).body.is_iran, true, ip);
-  }
-  for (const ip of ["2.143.255.255", "2.148.0.0", "2a01:5ec1::1", "2a01:5ec0:9::1"]) {
-    assert.equal((await get(`/${ip}`)).body.is_iran, false, ip);
-  }
 });
 
 test("supports IPv6, also percent-encoded", async () => {

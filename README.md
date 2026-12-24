@@ -1,7 +1,7 @@
 # ip-lookup
 
 A self-hosted IP lookup service in the style of [ipwho.is](https://ipwho.is). It returns the location and network
-of an IP, and tells whether it is Iranian, a known VPN, a Tor exit, a datacenter or a crawler.
+of an IP, and tells whether it is a known VPN, a Tor exit, a datacenter or a crawler.
 
 It runs on Node.js with one dependency (`maxmind`). All data is kept in memory, so no database server is needed
 and no visitor IP is sent to a third party.
@@ -12,7 +12,7 @@ Needs Node.js 22 or later.
 
 ```bash
 npm install
-npm run update:data   # downloads about 90 MB into data/
+npm run update:data   # downloads about 65 MB into data/
 npm start             # PORT, default 4000
 ```
 
@@ -38,7 +38,6 @@ Use `--build-arg NODE_IMAGE=...` to take the Node.js image from another registry
   "ip": "66.249.66.1",
   "success": true,
   "type": "IPv4",
-  "is_iran": false,
   "continent": "North America",
   "continent_code": "NA",
   "country": "United States",
@@ -71,7 +70,6 @@ Use `--build-arg NODE_IMAGE=...` to take the Node.js image from another registry
 
 | Field | Meaning |
 | --- | --- |
-| `is_iran` | Announced on the internet by an Iranian network, or registered to Iran and announced by nobody. It can differ from `country_code`; for Iran, use `is_iran`. |
 | `security.vpn` | In a known VPN network. `false` means "not on the list", not "no VPN". |
 | `security.tor` | A Tor exit node (IPv4 only). |
 | `security.datacenter` | In a hosting network. Only a hint: companies and cloud desktops use these too. |
@@ -83,7 +81,6 @@ An invalid address returns status 400. A private or reserved address returns `"s
 ### Limits
 
 - VPNs on residential IPs or on unlisted servers are not detected.
-- An Iranian user behind a foreign VPN has `is_iran: false`.
 - City and coordinates are approximate.
 - There is no rate limit. Put the service behind a gateway that has one.
 
@@ -102,7 +99,6 @@ downloads everything into `data/`:
 | --- | --- | --- | --- |
 | `city.mmdb` | country, region, city, coordinates | [DB-IP City Lite](https://db-ip.com/db/download/ip-to-city-lite) | monthly |
 | `asn.mmdb` | `connection` | [DB-IP ASN Lite](https://db-ip.com/db/download/ip-to-asn-lite) | monthly |
-| `iran.json` | `is_iran` | RIPE NCC [registry](https://ftp.ripe.net/pub/stats/ripencc/) and [routing dumps](https://www.ris.ripe.net/dumps/) | daily |
 | `vpn-ipv4.txt`, `vpn-ipv6.txt` | `security.vpn` | [X4BNet/lists_vpn](https://github.com/X4BNet/lists_vpn) | often |
 | `datacenter-ipv4.txt`, `datacenter-ipv6.txt` | `security.datacenter` | [X4BNet/lists_vpn](https://github.com/X4BNet/lists_vpn) | often |
 | `tor-ipv4.txt` | `security.tor` | [X4BNet/lists_torexit](https://github.com/X4BNet/lists_torexit) | often |

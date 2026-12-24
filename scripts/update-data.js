@@ -3,7 +3,6 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import { Reader } from "maxmind";
 import { download } from "./download.js";
-import { buildIranRanges } from "./iran-ranges.js";
 
 const DATA = new URL("../data/", import.meta.url);
 const LISTS = "https://raw.githubusercontent.com/X4BNet";
@@ -63,24 +62,6 @@ async function crawlers() {
   return JSON.stringify(Object.fromEntries(entries));
 }
 
-/** Iranian ranges, built from the RIPE NCC registry and routing dumps. */
-async function iran() {
-  const [registry, routesIpv4, routesIpv6] = await Promise.all([
-    download("https://ftp.ripe.net/pub/stats/ripencc/delegated-ripencc-extended-latest"),
-    download("https://www.ris.ripe.net/dumps/riswhoisdump.IPv4.gz").then(gunzipSync),
-    download("https://www.ris.ripe.net/dumps/riswhoisdump.IPv6.gz").then(gunzipSync),
-  ]);
-  const ranges = buildIranRanges(registry.toString(), routesIpv4.toString(), routesIpv6.toString());
-
-  // A truncated download would report Iranian users as foreign.
-  const toNumber = (ip) => ip.split(".").reduce((n, part) => n * 256 + Number(part), 0);
-  const total = ranges.ipv4.reduce((sum, [first, last]) => sum + toNumber(last) - toNumber(first) + 1, 0);
-  if (total < 10_000_000 || ranges.ipv6.length < 400) {
-    throw new Error(`Only ${total} IPv4 addresses and ${ranges.ipv6.length} IPv6 ranges for Iran; data not updated`);
-  }
-  return JSON.stringify(ranges);
-}
-
 // Everything is checked before anything is written, so a bad download keeps the old data.
 const files = await Promise.all(
   Object.entries({
@@ -92,7 +73,6 @@ const files = await Promise.all(
     "datacenter-ipv6.txt": list("lists_vpn/main/output/datacenter/ipv6.txt", 1000),
     "tor-ipv4.txt": list("lists_torexit/main/ipv4.txt", 100),
     "crawlers.json": crawlers(),
-    "iran.json": iran(),
   }).map(async ([name, file]) => [name, await file]),
 );
 

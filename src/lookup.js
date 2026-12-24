@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { open } from "maxmind";
-import { family, isReserved, toBlockList, toIranCheck } from "./ip.js";
+import { family, isReserved, toBlockList } from "./ip.js";
 
 const DATA = new URL("../data/", import.meta.url);
 
@@ -10,16 +10,15 @@ export async function loadData() {
     const files = await Promise.all(names.map((name) => readFile(path(name), "utf8")));
     return toBlockList(files.join("\n").split("\n"));
   };
-  const [city, asn, vpn, datacenter, tor, crawlers, iran] = await Promise.all([
+  const [city, asn, vpn, datacenter, tor, crawlers] = await Promise.all([
     open(path("city.mmdb").pathname),
     open(path("asn.mmdb").pathname),
     list("vpn-ipv4.txt", "vpn-ipv6.txt"),
     list("datacenter-ipv4.txt", "datacenter-ipv6.txt"),
     list("tor-ipv4.txt"),
     readFile(path("crawlers.json"), "utf8").then(JSON.parse),
-    readFile(path("iran.json"), "utf8").then(JSON.parse),
   ]);
-  return { city, asn, vpn, datacenter, tor, crawlers: toCrawlers(crawlers), iran: toIranCheck(iran) };
+  return { city, asn, vpn, datacenter, tor, crawlers: toCrawlers(crawlers) };
 }
 
 /** Turns `{ name: ["address/prefix"] }` into `[name, BlockList]` pairs. */
@@ -37,7 +36,7 @@ function detectCrawler(listed, crawlers, userAgent) {
 
 const flagEmoji = (code) => String.fromCodePoint(...[...code].map((c) => 0x1f1a5 + c.charCodeAt(0)));
 
-/** Describes a valid IP; `userAgent` is given only when the IP is the caller's. Field names follow ipwho.is; `is_iran`, `security` and `crawler` are our additions. */
+/** Describes a valid IP; `userAgent` is given only when the IP is the caller's. Field names follow ipwho.is; `security` and `crawler` are our additions. */
 export function lookup(ip, data, userAgent) {
   if (isReserved(ip)) return { ip, success: false, message: "Reserved range" };
 
@@ -52,8 +51,6 @@ export function lookup(ip, data, userAgent) {
     ip,
     success: true,
     type: family(ip) === "ipv6" ? "IPv6" : "IPv4",
-    // From RIPE data, so it can differ from country_code (DB-IP). Trust this one for Iran.
-    is_iran: data.iran(ip),
     continent: geo?.continent?.names?.en ?? null,
     continent_code: geo?.continent?.code ?? null,
     country: geo?.country?.names?.en ?? null,
